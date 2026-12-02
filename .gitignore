@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+# large artifacts
+data/
+results/activations/
+*.npy
+*.safetensors
+.env
+*.egg-info/
