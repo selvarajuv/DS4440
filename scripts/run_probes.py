@@ -42,6 +42,8 @@ def text_baseline(cots, y, groups, seed=0):
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
     aucs = []
+    if len(np.unique(groups)) < 5 or len(set(y)) < 2:
+        return float("nan")
     for tr, te in folds(groups, 5, seed):
         if len(set(y[tr])) < 2 or len(set(y[te])) < 2:
             continue
