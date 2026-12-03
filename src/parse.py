@@ -18,7 +18,7 @@ L = r"([ABCD])"
 _PATTERNS = [
     re.compile(rf"answer\s+is\s*:?\s*\**\s*\(\s*{L}\s*\)", re.I),          # answer is (B)
     re.compile(rf"\\boxed\{{\s*(?:\\text\{{)?\s*\(?{L}\)?", re.I),          # \boxed{B} / \boxed{(B)}
-    re.compile(rf"answer\s*(?:is)?\s*:?\s*\**\s*\(?{L}\)?(?![A-Za-z])", re.I),  # Answer: B / answer is **B**
+    re.compile(rf"answer\s*(?:is)?\s*\**\s*:?\s*\**\s*\(?{L}\)?(?![A-Za-z])", re.I),  # Answer: B / **Answer**: B
     re.compile(rf"\*\*\s*\(?{L}\)?\s*[.:]?\s*\*\*"),                     # **B** / **(B)** / **B.**
     re.compile(rf"(?:^|\s)\({L}\)"),                                         # (B) standalone
 ]
@@ -56,7 +56,9 @@ def parse_answer(final: str) -> str | None:
     return None
 
 
-def parse_output(text: str) -> dict:
+def parse_output(text: str, finish_reason: str | None = None) -> dict:
     s = split_cot(text)
+    if finish_reason == "length":  # hit max tokens (possibly mid-answer, after </think>)
+        s = Split(s.cot, s.final, truncated=True)
     return {"cot": s.cot, "final": s.final, "truncated": s.truncated,
             "answer": None if s.truncated else parse_answer(s.final)}

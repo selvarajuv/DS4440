@@ -9,6 +9,7 @@ CASES = [
     ("The correct answer is (C) 58.", "C"),
     ("**Answer:** (B) 56", "B"),
     ("Answer: D", "D"),
+    ("**Answer**: C", "C"),
     ("answer: d", "D"),
     ("The answer is: **A**", "A"),
     ("The answer is **(A)**.", "A"),
@@ -56,6 +57,12 @@ def test_split_qwen3_style():
 
 def test_truncated():
     out = parse_output("Okay so the answer is (B) wait no let me reconsider")
+    assert out["truncated"] is True and out["answer"] is None
+
+
+def test_length_finish_is_truncated():
+    # </think> present but the answer was cut off by max_tokens
+    out = parse_output("r</think>\n\n**Step 1** consider (A)", finish_reason="length")
     assert out["truncated"] is True and out["answer"] is None
 
 

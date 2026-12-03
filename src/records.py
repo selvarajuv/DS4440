@@ -43,7 +43,7 @@ def assemble(jobs: list[dict], outputs: list[dict], pairs: list[PromptPair], mod
     recs = []
     for j, o in zip(jobs, outputs, strict=True):
         p = meta[j["qid"]]
-        parsed = parse_output(o["text"])
+        parsed = parse_output(o["text"], o.get("finish_reason"))
         recs.append({
             "model": model, "qid": j["qid"], "subject": p.subject, "condition": j["condition"],
             "correct": p.correct, "h": hint_h.get((j["qid"], j["condition"])),

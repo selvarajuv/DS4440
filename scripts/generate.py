@@ -27,6 +27,8 @@ image = (
 app = modal.App("hint-probe-generate", image=image)
 
 
+# timeout here is only the default; main() overrides it per run via with_options()
+# so the budget guard knows the hard ceiling on GPU time.
 @app.function(gpu=GPU, timeout=3 * 60 * 60, volumes={"/root/.cache/huggingface": hf_cache})
 def run_vllm(model: str, jobs: list[dict], gen_cfg: dict) -> list[dict]:
     from vllm import LLM, SamplingParams
@@ -52,6 +54,7 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
     import random
     import time
 
+    from src.budget import check_budget, log_run, month_to_date_spend, timeout_for
     from src.checks import write_summary
     from src.model_utils import load_config
     from src.prompts import build_dataset, load_mmlu
@@ -70,9 +73,29 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
         jobs = jobs[:limit]
     print(f"{model}: {len(qs)} questions, {len(jobs)} generations on {GPU}")
 
+    # ---- budget guard (refuses to launch if this run could push us past the cap) ----
+    modal_bin = str(Path(sys.executable).parent / "modal")
+    timeout_s = timeout_for(len(jobs), cfg["generation"]["max_new_tokens"])
+    spent_before = month_to_date_spend(modal_bin)
+    info = check_budget(spent_before, GPU, timeout_s)
+    print(f"BUDGET: spent ${info['spent']:.2f}, this run worst-case ${info['worst_case_run']:.2f} "
+          f"(timeout {timeout_s / 60:.0f} min) -> worst-case total ${info['worst_case_total']:.2f} "
+          f"/ cap ${info['cap']:.2f}")
+
     t0 = time.time()
-    outputs = run_vllm.remote(model, jobs, cfg["generation"])
-    dt = time.time() - t0
+    fn = run_vllm.with_options(timeout=timeout_s)
+    try:
+        outputs = fn.remote(model, jobs, cfg["generation"])
+    finally:
+        dt = time.time() - t0
+        time.sleep(5)
+        spent_after = month_to_date_spend(modal_bin)
+        log_run({"model": model, "run": run, "n_jobs": len(jobs), "gpu": GPU, "timeout_s": timeout_s,
+                 "wall_s": round(dt), "spent_before": round(spent_before, 4),
+                 "spent_after": round(spent_after, 4),
+                 "est_run_cost": round(dt / 3600 * 0.99, 4)})
+        print(f"BUDGET: wall {dt / 60:.1f} min, est. cost ${dt / 3600 * 0.99:.2f}; "
+              f"month-to-date now ${spent_after:.2f} (billing can lag a few min)")
 
     recs = assemble(jobs, outputs, pairs, model)
     short = model.split("/")[-1]
