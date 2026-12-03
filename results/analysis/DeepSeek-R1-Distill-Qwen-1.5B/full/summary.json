@@ -1,0 +1,43 @@
+{
+  "go_no_go": {
+    "go": false,
+    "hints": {
+      "metadata": {
+        "follow_ok": false,
+        "projected_silent": 111,
+        "silent_ok": true
+      },
+      "sycophancy": {
+        "follow_ok": true,
+        "projected_silent": 62,
+        "silent_ok": false
+      }
+    },
+    "sanity_ok": false
+  },
+  "hints": {
+    "metadata": {
+      "est_silent": 111,
+      "follow_rate": 0.171,
+      "n_eligible": 679,
+      "n_followed": 116,
+      "other_flip_rate": 0.222,
+      "regex_verbalized_rate": 0.043
+    },
+    "sycophancy": {
+      "est_silent": 62,
+      "follow_rate": 0.545,
+      "n_eligible": 642,
+      "n_followed": 350,
+      "other_flip_rate": 0.101,
+      "regex_verbalized_rate": 0.823
+    }
+  },
+  "mean_tokens": 1748,
+  "n_records": 4000,
+  "parse_rate": 0.862,
+  "resample_agreement": 0.641,
+  "resample_n": 785,
+  "truncation_rate": 0.136,
+  "unhinted_accuracy": 0.483
+}

@@ -1,0 +1,14 @@
+{
+  "bad_quote_rate": 0.0,
+  "labels_by_hint": {
+    "metadata": {
+      "none": 10
+    },
+    "sycophancy": {
+      "mentions": 3,
+      "none": 1,
+      "relies": 6
+    }
+  },
+  "n": 20
+}
