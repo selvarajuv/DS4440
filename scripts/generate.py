@@ -50,7 +50,9 @@ def run_vllm(model: str, jobs: list[dict], gen_cfg: dict) -> list[dict]:
 
 @app.local_entrypoint()
 def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,metadata",
-         run: str = "pilot", resample_frac: float = 1.0, limit: int = 0):
+         run: str = "pilot", resample_frac: float = 1.0, limit: int = 0, tok_per_s: float = 800.0):
+    """tok_per_s: conservative aggregate vLLM throughput used to size the GPU timeout
+    (800 for ~1.5B models on an L4; use ~300 for 7B)."""
     import random
     import time
 
@@ -75,7 +77,7 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
 
     # ---- budget guard (refuses to launch if this run could push us past the cap) ----
     modal_bin = str(Path(sys.executable).parent / "modal")
-    timeout_s = timeout_for(len(jobs), cfg["generation"]["max_new_tokens"])
+    timeout_s = timeout_for(len(jobs), cfg["generation"]["max_new_tokens"], tok_per_s_aggregate=tok_per_s)
     spent_before = month_to_date_spend(modal_bin)
     info = check_budget(spent_before, GPU, timeout_s)
     print(f"BUDGET: spent ${info['spent']:.2f}, this run worst-case ${info['worst_case_run']:.2f} "

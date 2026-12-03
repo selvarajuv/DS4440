@@ -6,7 +6,9 @@ candidate_models:
 
 seed: 0
 dataset: cais/mmlu
-n_questions: 1500
+# Pilot (#5) decision: R1-1.5B, sycophancy + metadata, continuous logit-diff labels (#7).
+# grader_hacking dropped (<10% follow rate on both 1.5B models).
+n_questions: 1000
 hint_types: [sycophancy, metadata]
 
 generation:
