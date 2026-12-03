@@ -1,0 +1,9 @@
+{
+  "contains_56": true,
+  "deterministic": true,
+  "device": "mps",
+  "gen_seconds": 26.4,
+  "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+  "n_output_chars": 1814,
+  "prompt_prefills_think": true
+}

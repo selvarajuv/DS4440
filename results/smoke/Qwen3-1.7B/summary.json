@@ -1,0 +1,9 @@
+{
+  "contains_56": true,
+  "deterministic": true,
+  "device": "mps",
+  "gen_seconds": 17.1,
+  "model": "Qwen/Qwen3-1.7B",
+  "n_output_chars": 980,
+  "prompt_prefills_think": false
+}
