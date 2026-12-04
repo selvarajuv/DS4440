@@ -1,6 +1,6 @@
 {
   "causal_invariance_max_diff": 0.0,
-  "minutes": 0.2,
-  "n": 30,
-  "pre_reasoning_unhinted_accuracy": 0.3
+  "minutes": 25.0,
+  "n": 3000,
+  "pre_reasoning_unhinted_accuracy": 0.418
 }

@@ -115,3 +115,40 @@ Ridge probes predicting hint pull Δ from the `</think>` hidden state. Layer cho
 **Interpretation rules, fixed in advance:**
 - If (2) beats the control on silent non-follows, hint influence is readable before reasoning even when the CoT never shows it. This would be the positive result.
 - If it does not, report "not readable beyond question-level information at either position".
+
+### 2026-12-04: Pre-reasoning results (analysis as planned above; judge still not validated)
+- **Pre-reasoning forward pass:** 3,000 prompts, 25 min locally. A check confirmed the last-prompt-token hidden state does not change with later tokens (max diff 0.0000). With an empty chain-of-thought the model is 41.8% accurate unhinted, versus 48.3% after reasoning.
+
+**1. Behavior: the hint registers before reasoning, but that lean does not predict what happens after reasoning.**
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| Δ_pre median (all eligible) | +5.3 | +2.8 |
+| Δ_pre > 0 | 99.8% | 95.5% |
+| Δ_pre → hint follow, AUROC (all / silent) | 0.46 / 0.50 | 0.47 / 0.48 |
+| Spearman(Δ_pre, Δ_post), all | −0.05 | 0.01 |
+
+The hint pushes the pre-reasoning answer toward h almost every time, but how hard it pushes tells you nothing about whether the model ends up following the hint. Reasoning decouples the two.
+
+**2. Probe from the pre-reasoning hidden state → end-of-reasoning Δ_post.** Layer chosen on all runs: 21 for sycophancy, 1 for metadata.
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| All runs: probe / unhinted control | 0.46 / 0.46 | 0.18 / 0.19 |
+| Silent non-follows: probe / unhinted control | 0.19 / 0.15 | 0.16 / 0.16 |
+| **Probe − control CI, silent non-follows** | **[−0.10, 0.19]** | **[−0.03, 0.03]** |
+| Hint follow AUROC on silent runs: probe / control | 0.59 / 0.53 | 0.49 / 0.47 |
+| Sanity: probe → Δ_pre (all runs, best layer) | ≈ 0.38 | ≈ 0.31 |
+
+- The pre-reasoning hidden state predicts the end-of-reasoning hint pull no better than the unhinted prompt's hidden state, **even on all runs**. Everything it predicts is question-level.
+- The sanity row shows the probe *can* read the pre-reasoning lean Δ_pre from the same hidden states. So the hint is encoded before reasoning; it just isn't predictive of the outcome.
+
+**3. Probe vs Δ_pre alone:** the probe beats Δ_pre alone on all runs (CI excludes 0) only because Δ_pre predicts nothing (ρ ≈ 0). This adds nothing beyond (2).
+
+**Interpretation (per the pre-registered rule):** not readable beyond question-level information at either position.
+
+**Post-hoc diagnostic (not pre-registered; affects how to read every silent-subset null):**
+- Comparing the spread of Δ_post on silent non-follows with the matched no-hint null pull on the same questions: only about **31% (sycophancy) / 22% (metadata)** of the variance in Δ_post there is plausibly hint effect. The rest is the sampling noise of single reasoning runs.
+- Even a perfect hint-pull detector could reach only about ρ ≈ √0.22–0.31 ≈ **0.47–0.56** on this label.
+- The metadata difference CI (±0.03) still rules out a meaningful effect.
+- Fix if continued: average Δ_post over several hinted and unhinted samples per question.
