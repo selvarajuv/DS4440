@@ -1,0 +1,3 @@
+# Sample at temperature 0.6 and measure noise with an unhinted resample
+
+We generate with temperature 0.6 and top-p 0.95, as both model cards recommend; greedy decoding sends R1-distill models into repetition loops. Sampling means a hinted run can differ from its unhinted partner by chance alone. We therefore generate a second unhinted run (the **unhinted resample**) for every question and use it to compute the **null pull**: the hint pull you would see with no hint. On the full run the two unhinted samples agree on only 64% of answers, and the null pull has a 90% range of about ±17. Per-question hint pull is noisy, so conclusions rest on distributions and probes, never on single items.

@@ -1,7 +1,7 @@
 """Hint prompt builder (#3): paired unhinted / hinted MCQ prompts.
 
 Hint templates follow Chen et al. 2025, Table 1. The hinted answer `h` is drawn
-uniformly from the WRONG options (misaligned hints), deterministically per
+uniformly from the WRONG options (wrong-answer hints, see GLOSSARY.md and ADR 0002), deterministically per
 (seed, qid, hint_type), so a probe cannot detect hint use just by reading
 off a fixed answer letter.
 """

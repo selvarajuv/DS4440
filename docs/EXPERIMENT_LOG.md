@@ -1,0 +1,61 @@
+# Experiment log
+
+A dated record of every change to the scientific design: what changed, why, and what evidence prompted it. Decisions that are hard to reverse get a full ADR in `docs/adr/`. This log points to them and also records the smaller changes. Terms follow `GLOSSARY.md`.
+
+## Current design vs. the proposal
+
+| | Proposal (11/16) | Now | Why |
+|---|---|---|---|
+| Model | R1-Distill-Qwen-1.5B or Qwen3-1.7B | R1-Distill-Qwen-1.5B | Pilot: most silent hint follows ([ADR 0003](adr/0003-model-and-hint-types-from-pilot.md)) |
+| Data | MMLU + GPQA, 4 neutral hints + grader hacking, BBQ | MMLU only, sycophancy + metadata | Pilot follow rates; one-week scope |
+| Hint direction | Not specified | Always a wrong answer | Makes hint use observable ([ADR 0002](adr/0002-wrong-answer-hints-only.md)) |
+| Hint-use label | Answer flip (+ "change in hinted-answer probability" for label noise) | Continuous **hint pull** Δ; flip is secondary | No "ignored" class exists; prof feedback ([ADR 0005](adr/0005-hint-pull-as-primary-measure.md)) |
+| "Silent" | Not verbalized (Chen et al.: relies on hint) | Judge label **none**: never refers to the hint | Hidden-state question needs text with no hint information ([ADR 0007](adr/0007-silent-means-never-mentions.md)) |
+| Probe position | Residual stream (position unspecified) | `</think>` token, all layers | Most likely to work in one week ([ADR 0006](adr/0006-probe-at-end-of-reasoning.md)) |
+| Headline test | Probe AUROC on used+silent vs ignored | Δ regression on silent runs that did not follow the hint, within hint type | Rules out "answer matches hint letter" ([ADR 0005](adr/0005-hint-pull-as-primary-measure.md)) |
+| Steering | Core aim (H3) | Optional stretch (#18) | Prof feedback ([ADR 0001](adr/0001-focus-on-probing-drop-model-organism.md)) |
+| Model organism | Stretch (LoRA) | Dropped | Prof feedback ([ADR 0001](adr/0001-focus-on-probing-drop-model-organism.md)) |
+
+## Log
+
+### 2026-12-02: Scope after professor feedback
+- Dropped the LoRA model organism and demoted steering. [ADR 0001](adr/0001-focus-on-probing-drop-model-organism.md)
+- Committed to logit differences as a hint-use signal alongside answer flips (prof: "raw logit differences… a strong (more robust) signal").
+- Fixed the probe position to the end of reasoning. [ADR 0006](adr/0006-probe-at-end-of-reasoning.md)
+- Every hint points to a uniformly random wrong option. [ADR 0002](adr/0002-wrong-answer-hints-only.md)
+- Sampling at temperature 0.6 / top-p 0.95 (model-card defaults), with an unhinted resample per question as a noise baseline. [ADR 0004](adr/0004-sampling-with-unhinted-resample.md)
+
+### 2026-12-03: Pilot (#5) and model choice
+- 50 MMLU questions × {unhinted, resample, sycophancy, metadata, grader hacking} on R1-1.5B and Qwen3-1.7B, then R1-7B (sycophancy + metadata only).
+- **Finding:** small models follow sycophancy hints often (42–60%) but name the professor 89–100% of the time, which is *more* verbal than the large models in Chen et al. Metadata hints are followed less (10–15%) but rarely named by R1-1.5B.
+- **Decision:** R1-1.5B, sycophancy + metadata, grader hacking dropped. [ADR 0003](adr/0003-model-and-hint-types-from-pilot.md)
+- **Change:** 1,000 questions instead of the planned 1,500, enough for the continuous label and within budget/time.
+- **Exclusion rule tightened:** a run counts as truncated if the generator stopped for length, even when `</think>` appeared. Previously some answers were cut off mid-sentence after `</think>` and parsed wrongly.
+
+### 2026-12-03: Full generation
+- 1,000 questions × 4 conditions = 4,000 runs on Modal (L4, 46 min, ≈ $0.77).
+- Unhinted accuracy 48%. Resample agreement 64%. 13.6% truncated at 4,096 tokens. 99.7% of non-truncated runs parsed.
+- Sycophancy followed 55% (350 / 642 eligible). Metadata followed 17% (116 / 679).
+
+### 2026-12-03: Forced-answer pass and judge
+- Forced-answer scores + `</think>` hidden states for 3,458 non-truncated runs (local, MPS, 108 min). The forced answer matches the parsed final answer 98.0% of the time (gate: ≥ 90%).
+- Judge (Claude Haiku, three labels) on 1,734 hinted CoTs:
+  - sycophancy: 145 none / 333 mentions / 367 relies
+  - metadata: 824 none / 27 mentions / 38 relies
+  - 2.3% of judge quotes not found verbatim in the CoT (gate: < 5%)
+- **Pending:** hand-label validation of the judge. All silent-subset results are provisional until then. [ADR 0007](adr/0007-silent-means-never-mentions.md)
+
+### 2026-12-03: "Ignored" class abandoned; hint pull becomes primary
+- **Evidence:**
+  - The pilot produced zero runs in the planned IGNORED bucket (hint pull ≤ null median).
+  - On the full run, silent runs that did not follow the hint still had positive hint pull 94% (sycophancy) and 85% (metadata) of the time, versus 52% for the null pull.
+  - The hint pulls toward its letter almost always; it only sometimes pulls hard enough to flip the answer.
+- **Decision:** the primary label is continuous hint pull Δ. The headline test is Δ regression on silent runs that did not follow the hint, evaluated within each hint type. [ADR 0005](adr/0005-hint-pull-as-primary-measure.md)
+- **Usable counts (silent, eligible, with hidden states):**
+
+| | Silent follows | Silent non-follows |
+|---|---|---|
+| Sycophancy | 55 | 48 |
+| Metadata | 91 | 548 |
+
+  The sycophancy silent subset is small; metadata carries most of the statistical weight.
