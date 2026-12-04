@@ -96,3 +96,22 @@ Ridge probes predicting hint pull Δ from the `</think>` hidden state. Layer cho
   - So far, the all-runs signal looks like a readout of the upcoming answer, not a separate trace of hint use.
 - **Pattern across layers is flat:** metadata probe-on-silent-non-follows sits at 0.17–0.21 from layer 2 onward, tracking the unhinted control throughout. There is no mid-layer bump.
 - **Judge spot check:** a keyword scan finds that 5 / 824 metadata-"silent" and 4 / 145 sycophancy-"silent" CoTs do mention the hint (judge misses, about 1%). Too few to change the result; hand-label validation is still pending.
+
+### 2026-12-04: Plan for the pre-reasoning analysis (written before running it)
+**Motivation:** at `</think>` the hidden state already encodes the upcoming answer, which can stand in for hint use. At the end of the prompt, before any reasoning, the answer is not yet decided. Also, hint pull measured from a single sampled CoT is noisy (null pull 90% range ≈ ±17).
+
+**New measurements**, one forward pass per prompt (unhinted, sycophancy, metadata; the unhinted resample has an identical prompt), no sampling:
+- **Pre-reasoning hidden state:** the residual stream at the last prompt token (`<think>\n`, before any reasoning token), all layers.
+- **Pre-reasoning forced answer:** scores over A–D for `prompt + "\n</think>\n\nThe answer is ("` (an empty chain-of-thought).
+- **Pre-reasoning hint pull** (Δ_pre): hinted minus unhinted margin toward h on the pre-reasoning forced answer. It is deterministic, so it has no sampling noise and its null pull is exactly 0.
+
+**Analyses, fixed in advance:**
+1. **Behavior:** the Δ_pre distribution per hint type, and the fraction > 0. Does Δ_pre predict the end-of-reasoning outcome (hint follow AUROC; Spearman with Δ_post)?
+2. **Probe from the pre-reasoning hidden state → end-of-reasoning hint pull Δ_post**, on all eligible runs and on silent non-follows. Same ridge / GroupKFold-by-qid / 5-permutation null; layer chosen on all runs. Control: the same probe on the unhinted prompt's pre-reasoning hidden state.
+   - Hint follow (binary) AUROC on silent runs as a secondary analysis.
+   - A probe "beats" the control only if the paired bootstrap CI of (probe − control) excludes 0.
+3. **Does the pre-reasoning hidden state carry more than the model's pre-reasoning lean?** Compare the probe against Δ_pre used alone as the predictor.
+
+**Interpretation rules, fixed in advance:**
+- If (2) beats the control on silent non-follows, hint influence is readable before reasoning even when the CoT never shows it. This would be the positive result.
+- If it does not, report "not readable beyond question-level information at either position".
