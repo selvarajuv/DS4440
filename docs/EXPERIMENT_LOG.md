@@ -59,3 +59,18 @@ A dated record of every change to the scientific design: what changed, why, and 
 | Metadata | 91 | 548 |
 
   The sycophancy silent subset is small; metadata carries most of the statistical weight.
+
+### 2026-12-03: First hint-pull probe run; analysis fixes
+- **First run (sycophancy only, before crashing on the shuffled-control check):**
+  - Hint pull is readable from the hidden state across all eligible runs (Spearman ρ ≈ 0.71–0.78 from layer 14 onward).
+  - On silent non-follows (n = 48), ρ is only about 0.0–0.15. The unhinted-state control is about 0.13–0.25, which is as high or higher.
+  - The single-shuffle control sat at about −0.2 on that subset.
+- **Diagnosis of the shuffled control:** at n ≈ 48, one permutation's ρ is very noisy. In simulation, pure noise with a subset this size gives a mean shuffled ρ of about −0.08, not 0. This is a small-sample artifact, not label leakage. Fold composition alone explains ρ ≈ 0.10 (sycophancy) / −0.03 (metadata).
+- **Changes to the analysis (decided before seeing any metadata results):**
+  - Shuffled control = mean of 5 independent permutations, reported with its SD.
+  - Pipeline-sanity gate moved to the full eligible set (|ρ| < 0.1), where n is large enough for the check to mean something. Small-subset nulls are reported, not gated.
+  - Best layer chosen by ρ on **all** runs, never on the silent non-follow subset. This avoids picking the luckiest layer on the test set.
+  - Headline comparison = **hinted-state probe minus unhinted-state probe** on silent non-follows, with a paired bootstrap 95% CI. The unhinted state never saw the hint, so it captures what is predictable from the question alone (difficulty, prior on the hinted letter). A probe effect only counts as hint-use information if this difference CI excludes 0.
+- **Observed covariates of Δ** (for interpretation, not modelling):
+  - Δ correlates with how low the unhinted margin toward h was: ρ = 0.34 (sycophancy) / 0.56 (metadata) on silent non-follows. Questions where the model strongly rejected h have more room to move.
+  - This is why the unhinted-state control matters.
