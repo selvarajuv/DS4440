@@ -31,7 +31,7 @@ import numpy as np  # noqa: E402
 
 from src.buckets import load_judge  # noqa: E402
 from src.checks import check, write_inspect, write_summary  # noqa: E402
-from src.delta_probes import bootstrap_spearman, cv_predict, logit_lens_margin, spearman  # noqa: E402
+from src.delta_probes import bootstrap_spearman, cv_predict, logit_lens_margin, paired_diff_ci, spearman  # noqa: E402
 from src.labels import build_delta_table, load_logits  # noqa: E402
 from src.probes import folds  # noqa: E402
 from src.records import read_jsonl  # noqa: E402
@@ -41,16 +41,6 @@ EVALS = ("all", "silent", "silent_nf")
 N_PERM = 5
 
 
-def paired_diff_ci(p_a, p_b, t, mask, n_boot=1000, seed=0):
-    """95% CI of ρ(p_a, t) − ρ(p_b, t), resampling the same rows for both (paired)."""
-    from scipy.stats import spearmanr
-    a, b, y = p_a[mask], p_b[mask], t[mask]
-    rng = np.random.default_rng(seed)
-    d = []
-    for _ in range(n_boot):
-        i = rng.integers(0, len(y), len(y))
-        d.append(spearmanr(a[i], y[i]).statistic - spearmanr(b[i], y[i]).statistic)
-    return float(np.nanpercentile(d, 2.5)), float(np.nanpercentile(d, 97.5))
 MODEL_IDS = {"DeepSeek-R1-Distill-Qwen-1.5B": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"}
 
 

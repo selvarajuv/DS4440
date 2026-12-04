@@ -56,6 +56,17 @@ def bootstrap_spearman(pred, t, mask=None, n_boot=1000, seed=0) -> tuple[float, 
     return float(np.nanpercentile(vals, 2.5)), float(np.nanpercentile(vals, 97.5))
 
 
+def paired_diff_ci(p_a, p_b, t, mask, n_boot=1000, seed=0):
+    """95% CI of ρ(p_a, t) − ρ(p_b, t), resampling the same rows for both (paired)."""
+    a, b, y = p_a[mask], p_b[mask], t[mask]
+    rng = np.random.default_rng(seed)
+    d = []
+    for _ in range(n_boot):
+        i = rng.integers(0, len(y), len(y))
+        d.append(spearmanr(a[i], y[i]).statistic - spearmanr(b[i], y[i]).statistic)
+    return float(np.nanpercentile(d, 2.5)), float(np.nanpercentile(d, 97.5))
+
+
 def logit_lens_margin(H: np.ndarray, h_letters: list[str], unembed4: dict[str, np.ndarray],
                       norm_w: np.ndarray | None, eps: float = 1e-6) -> np.ndarray:
     """Margin toward h from unembedding a hidden state directly (no training).
