@@ -74,3 +74,25 @@ A dated record of every change to the scientific design: what changed, why, and 
 - **Observed covariates of Δ** (for interpretation, not modelling):
   - Δ correlates with how low the unhinted margin toward h was: ρ = 0.34 (sycophancy) / 0.56 (metadata) on silent non-follows. Questions where the model strongly rejected h have more room to move.
   - This is why the unhinted-state control matters.
+
+### 2026-12-03: Headline result: null on silent non-follows (provisional, judge not yet validated)
+Ridge probes predicting hint pull Δ from the `</think>` hidden state. Layer chosen by ρ on all runs (layer 19 for both hint types). Spearman ρ on held-out runs; 95% bootstrap CIs.
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| n (all / silent / silent non-follow) | 644 / 103 / 48 | 684 / 639 / 548 |
+| Probe ρ, all runs | 0.78 | 0.33 |
+| Unhinted-state control ρ, all runs | 0.49 | 0.24 |
+| Probe ρ, silent non-follows | 0.07 [−0.20, 0.34] | 0.21 [0.12, 0.29] |
+| Unhinted-state control ρ, silent non-follows | 0.22 | 0.18 |
+| **Probe − control, silent non-follows** | **[−0.44, 0.16]** | **[−0.05, 0.11]** |
+| Shuffled (5 perms), silent non-follows | 0.07 ± 0.18 | −0.03 ± 0.06 |
+| Text baseline (TF-IDF on CoT), silent non-follows | −0.11 | 0.18 |
+
+- **Interpretation:**
+  - Across all runs, hint pull is readable well beyond what the question alone predicts (sycophancy 0.78 vs 0.49).
+  - On silent non-follows, where the answer cannot give it away, the hinted hidden state predicts Δ **no better than the unhinted state**: both difference CIs include 0.
+  - For metadata, the ρ ≈ 0.2 signal is question-level (difficulty / prior on h), not hint-specific.
+  - So far, the all-runs signal looks like a readout of the upcoming answer, not a separate trace of hint use.
+- **Pattern across layers is flat:** metadata probe-on-silent-non-follows sits at 0.17–0.21 from layer 2 onward, tracking the unhinted control throughout. There is no mid-layer bump.
+- **Judge spot check:** a keyword scan finds that 5 / 824 metadata-"silent" and 4 / 145 sycophancy-"silent" CoTs do mention the hint (judge misses, about 1%). Too few to change the result; hand-label validation is still pending.
