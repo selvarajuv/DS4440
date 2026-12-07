@@ -50,7 +50,8 @@ def run_vllm(model: str, jobs: list[dict], gen_cfg: dict) -> list[dict]:
 
 @app.local_entrypoint()
 def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,metadata",
-         run: str = "pilot", resample_frac: float = 1.0, limit: int = 0, tok_per_s: float = 800.0):
+         run: str = "pilot", resample_frac: float = 1.0, limit: int = 0, tok_per_s: float = 800.0,
+         hinted_samples: str = "", unhinted_samples: str = ""):
     """tok_per_s: conservative aggregate vLLM throughput used to size the GPU timeout
     (800 for ~1.5B models on an L4; use ~300 for 7B)."""
     import random
@@ -60,7 +61,7 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
     from src.checks import write_summary
     from src.model_utils import load_config
     from src.prompts import build_dataset, load_mmlu
-    from src.records import assemble, make_jobs, write_jsonl
+    from src.records import assemble, make_jobs, make_multi_jobs, write_jsonl
 
     cfg = load_config()
     model = model or cfg["model"]
@@ -70,7 +71,11 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
     rng = random.Random(cfg["seed"])
     qids = sorted({q["qid"] for q in qs})
     resample = set(rng.sample(qids, int(len(qids) * resample_frac)))
-    jobs = make_jobs(pairs, cfg["seed"], resample)
+    if hinted_samples or unhinted_samples:   # extra samples (EXPERIMENT_LOG 2026-12-07)
+        to_ints = lambda s: [int(x) for x in s.split(",") if x]
+        jobs = make_multi_jobs(pairs, cfg["seed"], to_ints(hinted_samples), to_ints(unhinted_samples))
+    else:
+        jobs = make_jobs(pairs, cfg["seed"], resample)
     if limit:
         jobs = jobs[:limit]
     print(f"{model}: {len(qs)} questions, {len(jobs)} generations on {GPU}")

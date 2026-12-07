@@ -1,7 +1,7 @@
 from collections import Counter
 
 from src.prompts import build_dataset
-from src.records import assemble, make_jobs
+from src.records import assemble, canonical_sample, make_jobs, make_multi_jobs
 
 
 def qs(n):
@@ -23,6 +23,26 @@ def test_unhinted_and_resample_differ_only_in_seed():
     u = next(j for j in jobs if j["qid"] == "q0" and j["condition"] == "unhinted")
     r = next(j for j in jobs if j["qid"] == "q0" and j["condition"] == "unhinted_r")
     assert u["user_msg"] == r["user_msg"] and u["seed"] != r["seed"]
+
+
+def test_multi_jobs_counts_and_unique_seeds():
+    pairs = build_dataset(qs(20), ["sycophancy", "metadata"], seed=0)
+    orig = make_jobs(pairs, seed=0, resample_qids={p.qid for p in pairs})
+    multi = make_multi_jobs(pairs, seed=0, hinted_samples=[1, 2, 3], unhinted_samples=[2, 3])
+    c = Counter((j["condition"], j["sample"]) for j in multi)
+    assert c[("unhinted", 2)] == 20 and c[("sycophancy", 3)] == 20 and len(multi) == 20 * 8
+    seeds = [j["seed"] for j in orig + multi]
+    assert len(set(seeds)) == len(seeds)          # no seed reused across original + new runs
+    # hinted prompts identical to the original hinted prompt for that hint type
+    p0 = pairs[0]
+    assert all(j["user_msg"] == p0.x_h for j in multi if j["qid"] == p0.qid and j["condition"] == p0.hint_type)
+
+
+def test_canonical_sample():
+    assert canonical_sample({"condition": "unhinted"}) == ("unhinted", 0)
+    assert canonical_sample({"condition": "unhinted_r"}) == ("unhinted", 1)
+    assert canonical_sample({"condition": "metadata", "sample": None}) == ("metadata", 0)
+    assert canonical_sample({"condition": "metadata", "sample": 2}) == ("metadata", 2)
 
 
 def test_assemble_joins_metadata():

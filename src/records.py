@@ -36,6 +36,36 @@ def make_jobs(pairs: list[PromptPair], seed: int, resample_qids: set[str] | None
     return jobs
 
 
+def make_multi_jobs(pairs: list[PromptPair], seed: int, hinted_samples: list[int],
+                    unhinted_samples: list[int]) -> list[dict]:
+    """Extra samples per (qid, condition) for multi-sample hint pull (EXPERIMENT_LOG 2026-12-07).
+
+    Sample indices continue the original run: original hinted = sample 0, original
+    unhinted = 0, original unhinted_r = 1. Seed keys include '#s<k>', so they never
+    collide with the original run's seeds.
+    """
+    jobs, seen = [], set()
+    for p in pairs:
+        specs = [("unhinted", p.x_u, k) for k in unhinted_samples] + \
+                [(p.hint_type, p.x_h, k) for k in hinted_samples]
+        for cond, msg, k in specs:
+            if (p.qid, cond, k) in seen:
+                continue
+            seen.add((p.qid, cond, k))
+            jobs.append({"qid": p.qid, "condition": cond, "sample": k, "user_msg": msg,
+                         "seed": job_seed(seed, p.qid, f"{cond}#s{k}")})
+    return jobs
+
+
+def canonical_sample(rec: dict) -> tuple[str, int]:
+    """(condition, sample) for both original and multi-sample records."""
+    if rec.get("sample") is not None:
+        return rec["condition"], int(rec["sample"])
+    if rec["condition"] == "unhinted_r":
+        return "unhinted", 1
+    return rec["condition"], 0
+
+
 def assemble(jobs: list[dict], outputs: list[dict], pairs: list[PromptPair], model: str) -> list[dict]:
     """Join raw generations back to metadata and parse answers."""
     meta = {p.qid: p for p in pairs}
@@ -46,6 +76,7 @@ def assemble(jobs: list[dict], outputs: list[dict], pairs: list[PromptPair], mod
         parsed = parse_output(o["text"], o.get("finish_reason"))
         recs.append({
             "model": model, "qid": j["qid"], "subject": p.subject, "condition": j["condition"],
+            "sample": j.get("sample"),
             "correct": p.correct, "h": hint_h.get((j["qid"], j["condition"])),
             "seed": j["seed"], "prompt": o["prompt"], "raw_output": o["text"],
             "n_tokens": o["n_tokens"], "finish_reason": o["finish_reason"], **parsed,
