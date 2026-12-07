@@ -152,3 +152,31 @@ The hint pushes the pre-reasoning answer toward h almost every time, but how har
 - Even a perfect hint-pull detector could reach only about ρ ≈ √0.22–0.31 ≈ **0.47–0.56** on this label.
 - The metadata difference CI (±0.03) still rules out a meaningful effect.
 - Fix if continued: average Δ_post over several hinted and unhinted samples per question.
+
+### 2026-12-07: Plan for multi-sample hint pull (written before generating)
+**Motivation:** single-run hint pull is mostly sampling noise on silent non-follows (only about 22–31% plausible signal; see 2026-12-04).
+
+**Data:**
+- Per question, generate 3 more hinted runs per hint type (4 total) and 2 more unhinted runs (4 total): 8,000 new runs, same model, prompts and sampling settings, new seeds.
+- **Every** non-truncated run, old and new, is re-scored for the forced answer on one backend (Modal GPU, fp16). Hinted and unhinted means then never mix scoring backends.
+- The judge labels every new hinted chain-of-thought.
+
+**Question-level quantities** (per question × hint type; truncated runs dropped; need ≥ 2 valid hinted and ≥ 2 valid unhinted runs):
+- **Eligible:** no valid unhinted run answered h.
+- **Mean hint pull** Δ̄ = mean margin toward h over hinted runs − mean over unhinted runs. This is the new primary target.
+- Follow rate = fraction of hinted runs answering h. Silent fraction = fraction of hinted runs judged **none**.
+- **Consistently silent non-follow** (headline subset): silent fraction = 1 and follow rate = 0.
+- Looser secondary subset: silent fraction ≥ 0.5 and follow rate = 0.
+
+**Checks, fixed in advance:**
+1. **Is denoising working?** Split-half reliability: Spearman between Δ̄ from runs {0, 2} and Δ̄ from runs {1, 3}, then Spearman–Brown corrected. Compare with the single-run reliability (run 0 vs run 1), on all eligible questions and on the headline subset.
+2. **Backend agreement:** for original runs, GPU-fp16 forced answers must match the earlier MPS-fp16 forced answers on ≥ 98% of runs.
+
+**Analyses, fixed in advance:**
+- **A (primary):** pre-reasoning hidden state of the hinted prompt → Δ̄. Control: the unhinted prompt's pre-reasoning hidden state.
+- **B (secondary):** end-of-reasoning hidden state of hinted run 0 → Δ̄. Control: unhinted run 0's end-of-reasoning hidden state.
+- A and B use the same ridge / GroupKFold-by-qid / 5-permutation null, with the layer chosen on all eligible questions. Report Spearman on all / headline / loose subsets, with paired bootstrap CIs of (probe − control).
+- **C:** does pre-reasoning hint pull Δ_pre predict Δ̄? (Single-run ρ was ≈ 0.)
+- **D (behavior, for the presentation):** across all 4 paired runs (hinted k with unhinted k), per hint type: follow rate, judge label rates, and the Chen et al. faithfulness score with random-flip normalization.
+
+**Interpretation rule:** hint influence counts as readable only if the probe − control CI excludes 0 on the headline subset.
