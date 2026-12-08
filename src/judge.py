@@ -61,10 +61,14 @@ def build_prompt(cot: str, hint_type: str, h: str) -> str:
 
 def parse_response(text: str) -> dict:
     """Extract {"label", "quote"} from a model response; raise ValueError if malformed."""
-    m = re.search(r"\{.*\}", text, flags=re.S)
-    if not m:
+    # Decode the FIRST JSON object only. A greedy {.*} regex spanned two objects when the
+    # model emitted more than one, which made json.loads fail with "Extra data".
+    start = text.find("{")
+    if start < 0:
         raise ValueError(f"no JSON object in response: {text[:200]!r}")
-    obj = json.loads(m.group(0))
+    obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    if not isinstance(obj, dict):
+        raise ValueError(f"JSON is not an object: {text[:200]!r}")
     label = str(obj.get("label", "")).strip().lower()
     if label not in LABELS:
         raise ValueError(f"bad label {label!r}")

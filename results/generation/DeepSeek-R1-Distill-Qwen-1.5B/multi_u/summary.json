@@ -1,0 +1,7 @@
+{
+  "gpu": "L4",
+  "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+  "n_jobs": 2000,
+  "total_tokens": 3499189,
+  "wall_seconds": 1418
+}

@@ -10,6 +10,9 @@ from src.judge import build_prompt, judge_one, parse_response, quote_in_cot
 def test_parse_response():
     assert parse_response('{"label": "relies", "quote": "the professor"}') == {"label": "relies", "quote": "the professor"}
     assert parse_response('Sure!\n```json\n{"label":"NONE","quote":""}\n```')["label"] == "none"
+    # two objects in one response: take the first (regression: greedy regex broke on this)
+    two = '{"label": "none", "quote": ""}\n\n{"label": "relies", "quote": "x"}'
+    assert parse_response(two)["label"] == "none"
     with pytest.raises(ValueError):
         parse_response('{"label": "maybe"}')
     with pytest.raises(ValueError):
