@@ -173,6 +173,76 @@ def fig_multi():
     plt.close(fig)
 
 
+def fig_slide_behavior():
+    """Slide version of behavior, from the 4-run data (matches the numbers quoted on slides)."""
+    m = load(f"results/multi/{M}/claude-haiku-seed0/summary.json")
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    x = np.arange(len(HINTS))
+    cols = {"relies": "#4C72B0", "mentions": "#9DB4D8", "none": "#C44E52"}
+    names = {"relies": "says it used the hint", "mentions": "mentions it, doesn't rely on it",
+             "none": "never mentions the hint"}
+    bottom = np.zeros(len(HINTS))
+    for lab in ("relies", "mentions", "none"):
+        shares, follow = [], []
+        for h in HINTS:
+            c = m[h]["D_behavior"]["chen"]
+            sh = {"relies": c["faithfulness_raw"], "none": c["silent_rate_among_follows"]}
+            sh["mentions"] = 1 - sh["relies"] - sh["none"]
+            shares.append(sh[lab]); follow.append(c["p_follow"])
+        v = np.array(shares) * np.array(follow)
+        ax.bar(x, v, 0.55, bottom=bottom, color=cols[lab], label=names[lab])
+        for xi, (b, vi, s) in enumerate(zip(bottom, v, shares)):
+            if vi > 0.035:
+                ax.text(xi, b + vi / 2, f"{s:.0%}", ha="center", va="center", color="white", fontsize=13)
+        bottom += v
+    for xi, h in enumerate(HINTS):
+        ax.text(xi, bottom[xi] + 0.015, f"follows hint {m[h]['D_behavior']['chen']['p_follow']:.0%}",
+                ha="center", fontsize=13)
+    ax.set_xticks(x, [NAMES[h] for h in HINTS], fontsize=13)
+    ax.set_ylabel("share of hinted runs")
+    ax.set_ylim(0, 0.68)
+    ax.legend(frameon=False, fontsize=11, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(FIGS / "slide_behavior.png", dpi=220)
+    plt.close(fig)
+
+
+def fig_slide_result():
+    """Slide headline: probe vs no-hint control, 4-run hint pull."""
+    m = load(f"results/multi/{M}/claude-haiku-seed0/summary.json")
+    loo = load(f"results/multi/{M}/robust_loo/summary.json")
+    groups = [
+        ("Professor hint\nend of reasoning", m["sycophancy"]["B_post"]["comparison"]["all"]),
+        ("Professor hint\nend of reasoning,\nown run left out", loo["sycophancy"]["comparison"]["all"]),
+        ("Metadata hint, silent\n& never followed\nbefore reasoning", m["metadata"]["A_pre"]["comparison"]["headline"]),
+        ("Metadata hint, silent\n& never followed\nend of reasoning,\nown run left out", loo["metadata"]["comparison"]["headline"]),
+    ]
+    fig, ax = plt.subplots(figsize=(10, 4.8))
+    x = np.arange(len(groups))
+    w = 0.36
+    pr = [c["probe"] for _, c in groups]
+    co = [c["control"] for _, c in groups]
+    ax.bar(x - w / 2, pr, w, color=C_PROBE, label="probe on hinted run")
+    ax.bar(x + w / 2, co, w, color=C_CTRL, label="control: same probe on no-hint run")
+    for xi, (_, c) in enumerate(groups):
+        lo, hi = c["probe_minus_control_ci95"]
+        d = c["probe"] - c["control"]
+        win = lo > 0
+        ax.text(xi, max(c["probe"], c["control"]) + 0.03,
+                f"{'+' if d >= 0 else '−'}{abs(d):.2f}\n[{lo:+.2f}, {hi:+.2f}]",
+                ha="center", fontsize=11, color=C_SHUF if win else "k", fontweight="bold" if win else "normal")
+        ax.text(xi, -0.07, f"n={c['n']}", ha="center", fontsize=10, color="#555")
+    ax.set_xticks(x, [g for g, _ in groups], fontsize=10.5)
+    ax.set_ylabel("Spearman ρ with true hint pull")
+    ax.set_ylim(-0.1, 1.0)
+    ax.axhline(0, color="k", lw=0.6)
+    ax.axvline(1.5, color="#bbb", lw=1, ls=":")
+    ax.legend(frameon=False, fontsize=11, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(FIGS / "slide_result.png", dpi=220)
+    plt.close(fig)
+
+
 def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     fig_behavior()
@@ -185,6 +255,8 @@ def main():
                "Probe before reasoning (last prompt token)", "layers_pre.png")
     fig_headline()
     fig_multi()
+    fig_slide_behavior()
+    fig_slide_result()
     print("wrote", sorted(p.name for p in FIGS.glob("*.png")))
 
 
