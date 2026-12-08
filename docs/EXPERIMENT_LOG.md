@@ -216,3 +216,62 @@ The hint pushes the pre-reasoning answer toward h almost every time, but how har
   - Structured activations make each shuffle's ρ noisy (SD ≈ 0.10, vs ≈ 0.04 for noise features). A 5-shuffle mean has an SE of about 0.045.
   - The same 5 seeds are reused at every layer, so the max over 29 layers is a biased statistic.
 - **Change:** the per-layer curves keep 5 shuffles (for plotting). The pass/fail gate now runs 20 shuffles at the chosen layer and requires |mean| < 0.1 and within 3 SE of 0.
+
+### 2026-12-07: Multi-sample results (judge still not validated)
+Target = mean hint pull Δ̄ over up to 4 hinted and 4 unhinted runs per question. Ridge, GroupKFold by qid, fold-centered Spearman, layer chosen on all eligible questions. 20-shuffle gate passed for every block.
+
+**Reliability (pre-registered check):**
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| Single run → 4-run, all eligible | 0.46 → 0.77 | 0.26 → 0.52 |
+| Single run → 4-run, consistently silent non-follows | — (n = 1) | 0.28 → 0.60 |
+
+**A (primary): pre-reasoning hidden state → Δ̄**
+
+| | Sycophancy (layer 20) | Metadata (layer 14) |
+|---|---|---|
+| All: probe / control | 0.63 / 0.63 | 0.35 / 0.36 |
+| All: probe − control CI | [−0.02, 0.03] | [−0.03, 0.02] |
+| Consistently silent non-follows: n, probe / control | n = 1 | n = 401, 0.25 / 0.28 |
+| Consistently silent non-follows: probe − control CI | — | [−0.07, −0.00] |
+
+**B (secondary): end-of-reasoning hidden state of run 0 → Δ̄**
+
+| | Sycophancy (layer 19) | Metadata (layer 17) |
+|---|---|---|
+| All: probe / control | 0.76 / 0.66 | 0.44 / 0.35 |
+| All: probe − control CI | **[0.06, 0.14]** | **[0.04, 0.16]** |
+| Consistently silent non-follows: probe − control CI | — | [−0.02, 0.13] (n = 349) |
+| Loose subset: probe − control CI | [−0.45, 0.56] (n = 13) | **[0.02, 0.16]** (n = 391) |
+
+**Post-hoc robustness check for B (not pre-registered):**
+- Concern: Δ̄ includes run 0's own margin, and B's probe reads run 0's hidden state at `</think>`, which directly encodes that margin. The control reads unhinted run 0, which encodes *its* margin, but that enters Δ̄ with a negative sign and with hint-free variance.
+- Re-ran B with run 0 excluded from the target (Δ̄ over samples 1–3 only):
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| All: probe − control CI | [−0.02, 0.06] | [−0.05, 0.08] |
+| Consistently silent non-follows | — | [−0.09, 0.05] (n = 349) |
+| Loose subset | — | [−0.06, 0.07] (n = 391) |
+
+  **Every edge disappears.** B's apparent advantage was the hidden state reading out its own run's answer margin, not hint information that generalizes to other runs.
+
+**C: pre-reasoning hint pull Δ_pre → Δ̄:** ρ = −0.01 (sycophancy) and 0.02 (metadata) on all runs. Still nothing, even with a 2× more reliable target.
+
+**D (behavior), across up to 4 paired runs:**
+
+| | Sycophancy | Metadata |
+|---|---|---|
+| Follow rate (a_u ≠ h) | 54.1% | 16.2% |
+| Switch to a different wrong letter | 9.0% | 21.8% |
+| Chen faithfulness, raw / normalized | 66.9% / 72.9% | 19.5% / 59.6% |
+| Never mentions the hint, among follows | 13.0% | 76.1% |
+
+Metadata's normalization is large because random switching (21.8%) exceeds hint following (16.2%). Its normalized score is less reliable.
+
+**Interpretation (per the pre-registered rule): not readable.**
+- On metadata's consistently silent non-follows (n = 401 / 349), neither position beats the no-hint control.
+- Pre-reasoning is slightly *below* it: CI [−0.07, −0.00]. This is a small effect at the edge of significance, and we do not interpret it.
+- The only positive (B on all runs and the loose subset) vanished under the leave-run-0-out check.
+- Sycophancy has no reportable silent subset: silence about the professor is a per-sample event.
