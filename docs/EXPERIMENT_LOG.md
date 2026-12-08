@@ -180,3 +180,32 @@ The hint pushes the pre-reasoning answer toward h almost every time, but how har
 - **D (behavior, for the presentation):** across all 4 paired runs (hinted k with unhinted k), per hint type: follow rate, judge label rates, and the Chen et al. faithfulness score with random-flip normalization.
 
 **Interpretation rule:** hint influence counts as readable only if the probe − control CI excludes 0 on the headline subset.
+
+### 2026-12-07: Multi-sample data collected; two deviations from the plan (decided before seeing any probe result)
+- **Data:**
+  - 8,000 new runs (Modal, 66 + 24 min).
+  - Every non-truncated run re-scored on the GPU: 10,374 runs, 5 min.
+  - The judge labelled 5,219 new hinted CoTs (2.1% bad quotes).
+  - Modal total so far: $3.04.
+- **Consistency with the original run:**
+  - New unhinted runs: 46.8% accurate, 15.1% truncated (original: 48.3%, 13.6%).
+  - New hinted runs answered h at the same rate: sycophancy 60.1% vs 60.6%, metadata 21.9% vs 22.0%.
+- **Backend check (pre-registered):** GPU vs MPS forced answers agree on 100% of 3,458 original runs (median |Δlogit| 0.008). Passed.
+- **Reliability check (pre-registered), sycophancy, all eligible questions:** single-run hint-pull reliability 0.46 → 4-run (Spearman–Brown) 0.77. Denoising works.
+
+**Deviation 1: the sycophancy headline subset is essentially empty.**
+- Only **1** sycophancy question is "consistently silent and never followed" across 4 runs; **17** meet the looser criterion.
+- With multiple samples, a question whose professor-hinted runs never mention the professor almost never exists. Single-run "silent" sycophancy cases were mostly runs that happened not to mention it.
+- **Consequence:** the sycophancy silent-subset analyses are not reportable. Sycophancy is reported on all eligible questions only. Metadata keeps its subsets: 401 strict, 448 loose.
+- This is itself a behavioral finding: **silence about the professor hint is a property of individual samples, not of questions.**
+
+**Deviation 2: fold-centered evaluation.**
+- The pre-registered shuffled-control gate (|ρ| < 0.1 on all runs) failed: about −0.06 to −0.13 for sycophancy, with the end-of-reasoning hidden state.
+- **Diagnosis:** this is the known cross-validation offset artifact, not leakage.
+  - Each test fold is predicted around its training-fold mean, which is anti-correlated with the test fold's own mean.
+  - Pooling folds therefore biases ρ negative, and more so for skewed targets. Δ̄ is right-skewed: sycophancy median 10.7, 95th percentile 20.1.
+  - Predicting each fold with only its training-fold mean reproduces it: ρ = −0.06 to −0.11 across seeds.
+- **Fix:** before computing Spearman, subtract each test fold's mean from both predictions and target. It is applied identically to probe, control and shuffled.
+  - A unit test confirms it removes the artifact under no signal (mean ρ −0.08 → ~0) and keeps real signal (ρ > 0.8).
+  - It only removes between-fold differences no model could predict, so if anything it is slightly conservative.
+- The gate threshold is unchanged.

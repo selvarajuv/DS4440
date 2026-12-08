@@ -22,7 +22,7 @@ import numpy as np  # noqa: E402
 from scipy.stats import spearmanr  # noqa: E402
 
 from src.checks import check, check_rate, write_summary  # noqa: E402
-from src.delta_probes import bootstrap_spearman, cv_predict, paired_diff_ci, spearman  # noqa: E402
+from src.delta_probes import bootstrap_spearman, cv_predict, fold_center, paired_diff_ci, spearman  # noqa: E402
 from src.labels import load_logits  # noqa: E402
 from src.logits import argmax_letter, delta_post  # noqa: E402
 from src.multi import chen_faithfulness, half_delta, index_runs, question_table, spearman_brown  # noqa: E402
@@ -35,16 +35,21 @@ SUBSETS = ("all", "headline", "loose")
 
 def probe_block(X_h, X_u, t, g, masks, seed):
     """Per layer: probe / control / permutation null on each subset."""
+    # Evaluation is fold-centered (see fold_center; EXPERIMENT_LOG 2026-12-07 results). Shuffled
+    # runs use their own seeds/folds, so they are centered with their own folds.
+    fc = lambda x, s=seed: fold_center(x, g, seed=s)
+    t_c = fc(t)
     layers = []
     for L in range(X_h.shape[1]):
         Xh = np.asarray(X_h[:, L], dtype=np.float32)
         Xu = np.asarray(X_u[:, L], dtype=np.float32)
-        p_h, p_u = cv_predict(Xh, t, g, seed=seed), cv_predict(Xu, t, g, seed=seed)
-        p_ss = [cv_predict(Xh, t, g, seed=seed + 100 + k, shuffle=True) for k in range(N_PERM)]
+        p_h, p_u = fc(cv_predict(Xh, t, g, seed=seed)), fc(cv_predict(Xu, t, g, seed=seed))
+        p_ss = [(fc(cv_predict(Xh, t, g, seed=seed + 100 + k, shuffle=True), seed + 100 + k), fc(t, seed + 100 + k))
+                for k in range(N_PERM)]
         res = {"layer": L}
         for k, m in masks.items():
-            res[f"probe_{k}"], res[f"control_{k}"] = spearman(p_h, t, m), spearman(p_u, t, m)
-            perm = [spearman(ps, t, m) for ps in p_ss]
+            res[f"probe_{k}"], res[f"control_{k}"] = spearman(p_h, t_c, m), spearman(p_u, t_c, m)
+            perm = [spearman(ps, tc, m) for ps, tc in p_ss]
             res[f"shuffled_{k}"], res[f"shuffled_{k}_sd"] = float(np.mean(perm)), float(np.std(perm))
         layers.append(res)
     sh = [r["shuffled_all"] for r in layers]
@@ -52,10 +57,10 @@ def probe_block(X_h, X_u, t, g, masks, seed):
     best = max(layers, key=lambda r: r["probe_all"])       # layer chosen on all eligible questions
     L = best["layer"]
     Xh, Xu = np.asarray(X_h[:, L], dtype=np.float32), np.asarray(X_u[:, L], dtype=np.float32)
-    pb, pu = cv_predict(Xh, t, g, seed=seed), cv_predict(Xu, t, g, seed=seed)
-    comp = {k: {"n": int(m.sum()), "probe": spearman(pb, t, m), "control": spearman(pu, t, m),
-                "probe_ci95": bootstrap_spearman(pb, t, m, seed=seed) if m.sum() >= 10 else None,
-                "probe_minus_control_ci95": paired_diff_ci(pb, pu, t, m, seed=seed) if m.sum() >= 10 else None,
+    pb, pu = fc(cv_predict(Xh, t, g, seed=seed)), fc(cv_predict(Xu, t, g, seed=seed))
+    comp = {k: {"n": int(m.sum()), "probe": spearman(pb, t_c, m), "control": spearman(pu, t_c, m),
+                "probe_ci95": bootstrap_spearman(pb, t_c, m, seed=seed) if m.sum() >= 10 else None,
+                "probe_minus_control_ci95": paired_diff_ci(pb, pu, t_c, m, seed=seed) if m.sum() >= 10 else None,
                 "shuffled": best[f"shuffled_{k}"], "shuffled_sd": best[f"shuffled_{k}_sd"]}
             for k, m in masks.items()}
     return {"best_layer": L, "layer_selection": "argmax probe_all", "comparison": comp, "layerwise": layers}

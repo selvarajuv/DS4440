@@ -39,6 +39,21 @@ def cv_predict(X, t, groups, n_splits=5, seed=0, shuffle=False) -> np.ndarray:
     return pred
 
 
+def fold_center(x, groups, n_splits=5, seed=0) -> np.ndarray:
+    """Subtract each TEST fold's mean from x (same folds as cv_predict).
+
+    Pooling out-of-fold predictions carries a per-fold offset (each fold is predicted around
+    its training-fold mean, which is anti-correlated with the test fold's own mean). That
+    biases pooled correlations negative, even for a shuffled model. Centering both the
+    predictions and the target within each test fold removes the between-fold component the
+    model could not predict anyway. It is evaluation-only and applied identically to probe and control.
+    """
+    x = np.asarray(x, float).copy()
+    for _, te in folds(groups, n_splits, seed):
+        x[te] -= x[te].mean()
+    return x
+
+
 def spearman(pred, t, mask=None) -> float:
     if mask is not None:
         pred, t = pred[mask], t[mask]

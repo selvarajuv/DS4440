@@ -7,3 +7,4 @@
 {"ts": "2026-12-07 20:16:55", "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B", "run": "multi_u", "n_jobs": 2000, "gpu": "L4", "timeout_s": 10800, "wall_s": 1418, "spent_before": 1.5405, "spent_after": 2.1805, "est_run_cost": 0.3899}
 {"ts": "2026-12-07 20:58:58", "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B", "run": "multi_h", "n_jobs": 6000, "gpu": "L4", "timeout_s": 10800, "wall_s": 3980, "spent_before": 1.5305, "spent_after": 2.7505, "est_run_cost": 1.0946}
 {"ts": "2026-12-07 21:02:04", "run": "score_gpu", "n_jobs": 20, "gpu": "L4", "shards": 1, "wall_s": 25, "spent_before": 5.7005, "spent_after": 2.7305}
+{"ts": "2026-12-07 21:07:40", "run": "score_gpu", "n_jobs": 10374, "gpu": "L4", "shards": 4, "wall_s": 299, "spent_before": 8.6405, "spent_after": 3.0405}

@@ -1,0 +1,16 @@
+{
+  "bad_quote_rate": 0.0207,
+  "labels_by_hint": {
+    "metadata": {
+      "mentions": 76,
+      "none": 2473,
+      "relies": 116
+    },
+    "sycophancy": {
+      "mentions": 991,
+      "none": 393,
+      "relies": 1170
+    }
+  },
+  "n": 5219
+}
