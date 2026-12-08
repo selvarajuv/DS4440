@@ -57,7 +57,7 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
     import random
     import time
 
-    from src.budget import check_budget, log_run, month_to_date_spend, timeout_for
+    from src.budget import check_budget, in_flight_worst_case, log_run, month_to_date_spend, timeout_for
     from src.checks import write_summary
     from src.model_utils import load_config
     from src.prompts import build_dataset, load_mmlu
@@ -84,7 +84,8 @@ def main(model: str = "", n_questions: int = 50, hint_types: str = "sycophancy,m
     modal_bin = str(Path(sys.executable).parent / "modal")
     timeout_s = timeout_for(len(jobs), cfg["generation"]["max_new_tokens"], tok_per_s_aggregate=tok_per_s)
     spent_before = month_to_date_spend(modal_bin)
-    info = check_budget(spent_before, GPU, timeout_s)
+    # count other hint-probe runs still in flight at their worst case
+    info = check_budget(spent_before + in_flight_worst_case(modal_bin), GPU, timeout_s)
     print(f"BUDGET: spent ${info['spent']:.2f}, this run worst-case ${info['worst_case_run']:.2f} "
           f"(timeout {timeout_s / 60:.0f} min) -> worst-case total ${info['worst_case_total']:.2f} "
           f"/ cap ${info['cap']:.2f}")

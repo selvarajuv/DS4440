@@ -49,6 +49,20 @@ def check_budget(spent: float, gpu: str, timeout_s: int, cap: float = CAP) -> di
     return info
 
 
+def in_flight_worst_case(modal_bin: str = "modal") -> float:
+    """Worst-case remaining cost of OUR apps still running on Modal (concurrent runs).
+
+    Conservative: counts each running hint-probe app at the max per-run timeout and L4 rate.
+    """
+    out = subprocess.run([modal_bin, "app", "list", "--json"], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        return 0.0
+    apps = json.loads(out.stdout or "[]")
+    running = [a for a in apps if str(a.get("Description", a.get("description", ""))).startswith("hint-probe")
+               and str(a.get("State", a.get("state", ""))).lower() in ("ephemeral", "running", "deployed")]
+    return len(running) * worst_case_cost("L4", 3 * 3600)
+
+
 def log_run(entry: dict, path: Path = LEDGER) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a") as f:
