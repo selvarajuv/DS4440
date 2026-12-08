@@ -3,3 +3,4 @@
 {"ts": "2026-12-03 14:48:18", "model": "Qwen/Qwen3-1.7B", "run": "pilot", "n_jobs": 250, "gpu": "L4", "timeout_s": 3160, "wall_s": 581, "spent_before": 0.0906, "spent_after": 0.3106, "est_run_cost": 0.1598}
 {"ts": "2026-12-03 15:29:24", "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B", "run": "pilot", "n_jobs": 200, "gpu": "L4", "timeout_s": 6061, "wall_s": 1001, "spent_before": 0.2506, "spent_after": 0.6818, "est_run_cost": 0.2752}
 {"ts": "2026-12-03 16:00:46", "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B", "run": "full", "n_jobs": 4000, "gpu": "L4", "timeout_s": 10800, "wall_s": 2783, "spent_before": 0.2506, "spent_after": 1.0918, "est_run_cost": 0.7654}
+{"ts": "2026-12-07 19:51:54", "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B", "run": "dryrun_vol", "n_jobs": 6, "gpu": "L4", "timeout_s": 900, "wall_s": 217, "spent_before": 1.4605, "spent_after": 1.5105, "est_run_cost": 0.0596}
