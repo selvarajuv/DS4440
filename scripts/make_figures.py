@@ -145,6 +145,34 @@ def fig_headline():
     plt.close(fig)
 
 
+def fig_multi():
+    """Denoised (4-run) hint pull: probe − control CIs for each analysis and subset."""
+    m = load(f"results/multi/{M}/claude-haiku-seed0/summary.json")
+    loo = load(f"results/multi/{M}/robust_loo/summary.json")
+    rows = []   # (label, mid, lo, hi)
+    for h in HINTS:
+        subsets = [("all", "all questions")] + ([("headline", "always silent, never followed")] if h == "metadata" else [])
+        for key, name in subsets:
+            for src, block, pos in ((m, "A_pre", "before reasoning"), (m, "B_post", "end of reasoning"),
+                                    (loo, None, "end of reasoning, run 0 left out")):
+                c = (src[h][block] if block else src[h])["comparison"][key]
+                lo, hi = c["probe_minus_control_ci95"]
+                rows.append((f"{NAMES[h]}, {name}\n{pos}  (n={c['n']})", c["probe"] - c["control"], lo, hi))
+    fig, ax = plt.subplots(figsize=(8, 0.55 * len(rows) + 1.2))
+    y = np.arange(len(rows))[::-1]
+    mids = np.array([r[1] for r in rows]); los = np.array([r[2] for r in rows]); his = np.array([r[3] for r in rows])
+    cols = [C_SHUF if lo > 0 else C_PROBE for lo in los]
+    for yi, mi, lo, hi, c in zip(y, mids, los, his, cols):
+        ax.errorbar(mi, yi, xerr=[[mi - lo], [hi - mi]], fmt="o", color=c, capsize=4)
+    ax.axvline(0, color="k", lw=0.8)
+    ax.set_yticks(y, [r[0] for r in rows], fontsize=8)
+    ax.set_xlabel("probe ρ − no-hint control ρ  (95% CI; red = probe beats control)")
+    ax.set_title("Denoised hint pull (4 runs per question)")
+    fig.tight_layout()
+    fig.savefig(FIGS / "multi_ci.png", dpi=200)
+    plt.close(fig)
+
+
 def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     fig_behavior()
@@ -156,6 +184,7 @@ def main():
                "unhinted_all", "unhinted_silent_nf", "shuffled_silent_nf",
                "Probe before reasoning (last prompt token)", "layers_pre.png")
     fig_headline()
+    fig_multi()
     print("wrote", sorted(p.name for p in FIGS.glob("*.png")))
 
 
