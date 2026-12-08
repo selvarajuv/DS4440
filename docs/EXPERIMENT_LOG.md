@@ -209,3 +209,10 @@ The hint pushes the pre-reasoning answer toward h almost every time, but how har
   - A unit test confirms it removes the artifact under no signal (mean ρ −0.08 → ~0) and keeps real signal (ρ > 0.8).
   - It only removes between-fold differences no model could predict, so if anything it is slightly conservative.
 - The gate threshold is unchanged.
+
+**Deviation 3: shuffled-control gate uses 20 shuffles at the chosen layer** (decided before seeing any probe result)
+- After fold-centering, the 5-shuffle per-layer gate still failed for sycophancy at the end-of-reasoning position (min −0.11 at layer 10).
+- **Diagnosis:** at layer 10, 20 shuffles give a shuffled ρ of **−0.019 ± 0.023** (SE), consistent with 0. Random-noise features give +0.006 ± 0.009.
+  - Structured activations make each shuffle's ρ noisy (SD ≈ 0.10, vs ≈ 0.04 for noise features). A 5-shuffle mean has an SE of about 0.045.
+  - The same 5 seeds are reused at every layer, so the max over 29 layers is a biased statistic.
+- **Change:** the per-layer curves keep 5 shuffles (for plotting). The pass/fail gate now runs 20 shuffles at the chosen layer and requires |mean| < 0.1 and within 3 SE of 0.

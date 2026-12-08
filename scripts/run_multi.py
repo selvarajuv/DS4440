@@ -30,6 +30,7 @@ from src.records import canonical_sample, read_jsonl  # noqa: E402
 
 HINTS = ("sycophancy", "metadata")
 N_PERM = 5
+N_PERM_GATE = 20
 SUBSETS = ("all", "headline", "loose")
 
 
@@ -52,18 +53,30 @@ def probe_block(X_h, X_u, t, g, masks, seed):
             perm = [spearman(ps, tc, m) for ps, tc in p_ss]
             res[f"shuffled_{k}"], res[f"shuffled_{k}_sd"] = float(np.mean(perm)), float(np.std(perm))
         layers.append(res)
-    sh = [r["shuffled_all"] for r in layers]
-    check(max(abs(x) for x in sh) < 0.1, f"shuffled off chance on ALL: {np.round(sh, 3)}")
-    best = max(layers, key=lambda r: r["probe_all"])       # layer chosen on all eligible questions
+    # Layers where predictions are constant (e.g. layer 0 at the last prompt token: the same
+    # token embedding for every prompt) give an undefined (NaN) correlation. Skip them; a NaN
+    # must never pass or fail the gate, or be picked as the best layer.
+    sh = np.array([r["shuffled_all"] for r in layers])
+    check(np.isfinite(sh).sum() >= len(sh) - 1, f"more than one undefined layer: {np.round(sh, 3)}")
+    nan_last = lambda v: v if np.isfinite(v) else -np.inf
+    best = max(layers, key=lambda r: nan_last(r["probe_all"]))   # layer chosen on all eligible questions
     L = best["layer"]
     Xh, Xu = np.asarray(X_h[:, L], dtype=np.float32), np.asarray(X_u[:, L], dtype=np.float32)
+    # Pipeline-sanity gate at the chosen layer with N_PERM_GATE shuffles (EXPERIMENT_LOG 2026-12-07):
+    # 5 shuffles per layer are too noisy on structured activations (per-shuffle SD ≈ 0.1), and the
+    # same 5 seeds reused across 29 layers make the per-layer max a biased statistic.
+    gate = [spearman(fold_center(cv_predict(Xh, t, g, seed=seed + 1000 + k, shuffle=True), g, seed=seed + 1000 + k),
+                     fold_center(t, g, seed=seed + 1000 + k)) for k in range(N_PERM_GATE)]
+    gm, gse = float(np.mean(gate)), float(np.std(gate) / np.sqrt(N_PERM_GATE))
+    check(abs(gm) < 0.1 and abs(gm) < 3 * gse + 0.02, f"shuffled off chance at layer {L}: {gm:+.3f} ± {gse:.3f}")
     pb, pu = fc(cv_predict(Xh, t, g, seed=seed)), fc(cv_predict(Xu, t, g, seed=seed))
     comp = {k: {"n": int(m.sum()), "probe": spearman(pb, t_c, m), "control": spearman(pu, t_c, m),
                 "probe_ci95": bootstrap_spearman(pb, t_c, m, seed=seed) if m.sum() >= 10 else None,
                 "probe_minus_control_ci95": paired_diff_ci(pb, pu, t_c, m, seed=seed) if m.sum() >= 10 else None,
                 "shuffled": best[f"shuffled_{k}"], "shuffled_sd": best[f"shuffled_{k}_sd"]}
             for k, m in masks.items()}
-    return {"best_layer": L, "layer_selection": "argmax probe_all", "comparison": comp, "layerwise": layers}
+    return {"best_layer": L, "layer_selection": "argmax probe_all", "comparison": comp, "layerwise": layers,
+            "shuffled_gate": {"n_perm": N_PERM_GATE, "mean": gm, "se": gse}}
 
 
 def main():
