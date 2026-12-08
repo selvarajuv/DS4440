@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.checks import check, write_summary  # noqa: E402
 from src.judge import judge_many  # noqa: E402
-from src.records import read_jsonl  # noqa: E402
+from src.records import canonical_sample, read_jsonl  # noqa: E402
 
 
 def main():
@@ -44,7 +44,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w") as f:
         for it, r in zip(items, res):
-            f.write(json.dumps({"qid": it["qid"], "condition": it["condition"], **r}) + "\n")
+            cond, k = canonical_sample(it)
+            f.write(json.dumps({"qid": it["qid"], "condition": cond, "sample": k, **r}) + "\n")
 
     by_ht = collections.defaultdict(collections.Counter)
     for it, r in zip(items, res):
