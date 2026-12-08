@@ -57,10 +57,16 @@ def in_flight_worst_case(modal_bin: str = "modal") -> float:
     out = subprocess.run([modal_bin, "app", "list", "--json"], capture_output=True, text=True, timeout=60)
     if out.returncode != 0:
         return 0.0
-    apps = json.loads(out.stdout or "[]")
-    running = [a for a in apps if str(a.get("Description", a.get("description", ""))).startswith("hint-probe")
-               and str(a.get("State", a.get("state", ""))).lower() in ("ephemeral", "running", "deployed")]
-    return len(running) * worst_case_cost("L4", 3 * 3600)
+    return len(running_apps(json.loads(out.stdout or "[]"))) * worst_case_cost("L4", 3 * 3600)
+
+
+def running_apps(apps: list[dict]) -> list[dict]:
+    """Our apps that have not stopped. Matches on stopped_at / 'stopped', not an allow-list of
+    states: Modal reports detached runs as 'ephemeral (detached)', which an exact match missed."""
+    def get(a, k):
+        return a.get(k, a.get(k.capitalize()))
+    return [a for a in apps if str(get(a, "description") or "").startswith("hint-probe")
+            and get(a, "stopped_at") is None and "stopped" not in str(get(a, "state") or "").lower()]
 
 
 def log_run(entry: dict, path: Path = LEDGER) -> None:

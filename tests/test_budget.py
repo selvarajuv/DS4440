@@ -2,7 +2,18 @@ import json
 
 import pytest
 
-from src.budget import BudgetExceeded, check_budget, log_run, timeout_for, worst_case_cost
+from src.budget import BudgetExceeded, check_budget, log_run, running_apps, timeout_for, worst_case_cost
+
+
+def test_running_apps_includes_detached():
+    apps = [
+        {"description": "hint-probe-generate", "state": "ephemeral (detached)", "stopped_at": None},
+        {"description": "hint-probe-generate", "state": "ephemeral", "stopped_at": None},
+        {"description": "hint-probe-score", "state": "running", "stopped_at": None},
+        {"description": "hint-probe-generate", "state": "stopped", "stopped_at": "2026-12-07"},
+        {"description": "someone-else", "state": "ephemeral", "stopped_at": None},
+    ]
+    assert len(running_apps(apps)) == 3
 
 
 def test_worst_case_cost():
